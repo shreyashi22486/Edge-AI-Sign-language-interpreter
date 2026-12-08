@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gesture-translator"
+version = "1.0.0"
+description = "Real-time hand gesture to text translator: STM32H753 firmware + laptop tools"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.26",
+    "opencv-python>=4.8",
+    "pyserial>=3.5",
+    "mediapipe>=0.10.20",
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.29",
+]
+
+[project.optional-dependencies]
+ml = ["tensorflow>=2.16"]
+dev = ["pytest>=8", "httpx>=0.27"]
+
+[project.scripts]
+gt-web                      = "gesture_web.server:main"
+gt-import-hagrid-landmarks  = "gesture_ml.import_hagrid_landmarks:main"
+gt-train-landmarks          = "gesture_ml.train_landmark_model:main"
+gt-fetch-hagrid-samples     = "gesture_ml.fetch_hagrid_samples:main"
+gt-eval-photos              = "gesture_ml.evaluate_photos:main"
+gt-run              = "gesture_host.app:main"
+gt-collect          = "gesture_ml.collect_dataset:main"
+gt-import-hagrid    = "gesture_ml.import_hagrid:main"
+gt-import-leap      = "gesture_ml.import_leapgestrecog:main"
+gt-train            = "gesture_ml.train_model:main"
+gt-export           = "gesture_ml.export_model:main"
+gt-export-landmarks = "gesture_ml.export_landmark_models:main"
+gt-evaluate         = "gesture_ml.evaluate_model:main"
+
+[tool.setuptools.packages.find]
+where = ["python"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["python", "tests"]

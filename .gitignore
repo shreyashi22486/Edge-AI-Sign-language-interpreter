@@ -1,0 +1,26 @@
+# Python
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+
+# Toolchain + fetched third-party sources (re-create with scripts/fetch_firmware_deps.sh)
+tools/
+firmware/third_party/
+
+# Build outputs
+firmware/build/
+tests/firmware_sim/build/
+
+# Datasets and training artefacts (large / personal images)
+data/
+models/*.keras
+!models/landmark_classifier.keras
+!models/two_hand_classifier.keras
+models/training_summary.json
+models/dataset_split.json
+models/landmark_classifier_personal*
+models/landmark_report_personal.json
+
+# OS
+.DS_Store

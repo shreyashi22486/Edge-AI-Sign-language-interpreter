@@ -1,0 +1,11 @@
+# Laptop-side dependencies (camera + display app, dataset tools, training).
+# Install everything with:   pip install -e ".[ml,dev]"
+numpy>=1.26
+opencv-python>=4.8
+pyserial>=3.5
+mediapipe>=0.10.20
+fastapi>=0.110
+uvicorn[standard]>=0.29
+httpx>=0.27
+tensorflow>=2.16
+pytest>=8

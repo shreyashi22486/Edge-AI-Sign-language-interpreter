@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sanket · संकेत: gesture to speech</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23d9622b'/%3E%3Cpath d='M11 20v-7m3.5 7V9.5M18 20v-9m3.5 9v-6' stroke='white' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <script>
+    // Apply the saved theme before the first paint (no flash).
+    (function () {
+      var t = localStorage.getItem("sanket.theme");
+      if (!t) t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Sanket home">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="15"></circle>
+        <path d="M11 20v-7m3.5 7V9.5M18 20v-9m3.5 9v-6"></path>
+      </svg>
+      <span class="brand-name">Sanket</span>
+      <span class="brand-hi" lang="hi">संकेत</span>
+    </a>
+    <nav class="tabs" role="tablist">
+      <button class="tab is-active" data-view="translate" role="tab">Translate</button>
+      <button class="tab" data-view="board" role="tab">On the board</button>
+      <button class="tab" data-view="teach" role="tab">Teach it your hands</button>
+    </nav>
+    <div class="model-chip" id="model-chip" title="Sign model">
+      <span class="chip-dot"></span><span id="model-chip-text">Loading model…</span>
+    </div>
+    <button class="model-chip board-chip" id="board-chip" title="STM32 board (NUCLEO-H753ZI)" data-view="board">
+      <span class="chip-dot"></span><span id="board-chip-text">Board…</span>
+    </button>
+    <button class="theme-toggle" id="theme-toggle" title="Switch light / night mode" aria-label="Switch light / night mode">
+      <svg class="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>
+      <svg class="icon-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+    </button>
+  </header>
+
+  <main>
+    <!-- ============================ TRANSLATE ============================ -->
+    <section class="view is-active" id="view-translate">
+      <div class="intro">
+        <div>
+          <h1>Your hands speak.<br><em>We translate.</em></h1>
+          <p>Show a sign to your camera. Sanket turns it into English and Hindi text and can read it aloud.
+             Everything runs on this laptop; no video leaves it.</p>
+        </div>
+        <ol class="how">
+          <li><b>1</b><span><strong>Show a sign</strong>: any of the 24 below, inside the camera view.</span></li>
+          <li><b>2</b><span><strong>Hold it</strong> until the ring fills (about half a second).</span></li>
+          <li><b>3</b><span><strong>Read or hear it</strong> in English and <span lang="hi">हिंदी</span>.</span></li>
+        </ol>
+      </div>
+
+      <div class="workspace">
+        <div class="stage-slot" id="slot-translate"></div>
+
+        <aside class="panel conversation" aria-live="polite">
+          <div class="panel-head">
+            <h2>Translation</h2>
+            <div class="segmented" id="speak-mode" role="radiogroup" aria-label="Read aloud">
+              <button data-mode="off" class="is-on">Silent</button>
+              <button data-mode="en">Speak English</button>
+              <button data-mode="hi">हिंदी बोलें</button>
+            </div>
+          </div>
+
+          <div class="current" id="current">
+            <p class="current-en" id="current-en">Show a sign to begin</p>
+            <p class="current-hi" id="current-hi" lang="hi">कोई संकेत दिखाइए</p>
+            <p class="current-tr" id="current-tr">Koi sanket dikhaiye</p>
+            <div class="current-actions">
+              <button class="icon-btn" id="say-en" title="Read in English">
+                <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a5 5 0 0 1 0 7" class="stroke"/></svg>EN
+              </button>
+              <button class="icon-btn" id="say-hi" title="हिंदी में सुनें">
+                <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a5 5 0 0 1 0 7" class="stroke"/></svg>हिं
+              </button>
+            </div>
+          </div>
+
+          <div class="history-head">
+            <span>Conversation</span>
+            <div class="history-actions">
+              <button class="text-btn" id="copy-btn">Copy</button>
+              <button class="text-btn" id="undo-btn">Undo</button>
+              <button class="text-btn" id="clear-btn">Clear</button>
+            </div>
+          </div>
+          <ol class="history" id="history">
+            <li class="history-empty">Recognised phrases appear here, in English and हिंदी.</li>
+          </ol>
+        </aside>
+      </div>
+
+      <section class="signs">
+        <header class="section-head">
+          <div>
+            <h2>Try these 24 signs</h2>
+            <p>Hold a sign steady inside the camera view for about half a second. The card lights up while it is
+               recognised and the phrase is added once you hold it. Lower your hand before repeating the same sign.
+               Signs marked <span class="two-hand-badge">2 hands</span> use both hands, so keep both in view.</p>
+          </div>
+        </header>
+        <div class="sign-grid" id="sign-grid"></div>
+      </section>
+    </section>
+
+    <!-- =========================== ON THE BOARD =========================== -->
+    <section class="view" id="view-board">
+      <div class="intro intro-single">
+        <h1>Inside the <em>microcontroller</em>.</h1>
+        <p id="board-intro">Every frame, step by step, as the STM32H753 processes it. <span class="tag real">Real</span> values are
+           computed live with the exact int8 models the board runs. <span class="tag sim">Simulated</span>
+           parts show what the board would do: estimated timing, the serial link, the LEDs and the LCD.
+           Plug the NUCLEO board in and they turn <span class="tag real">Live from board</span>.</p>
+      </div>
+
+      <div class="board-layout">
+        <div class="board-left">
+          <div class="stage-slot" id="slot-board"></div>
+
+          <div class="panel hw-panel">
+            <div class="card-title"><h3>NUCLEO-H753ZI · 16×2 LCD</h3><span class="tag sim" data-live="Live from board">Simulated</span></div>
+            <p class="hw-status" id="hw-status">Board not connected: simulating.</p>
+            <svg class="pcb" viewBox="0 0 360 200" aria-label="Nucleo board">
+              <rect x="4" y="4" width="352" height="192" rx="14" class="pcb-body"/>
+              <g class="pcb-holes">
+                <circle cx="22" cy="22" r="5"/><circle cx="338" cy="22" r="5"/><circle cx="22" cy="178" r="5"/><circle cx="338" cy="178" r="5"/>
+              </g>
+              <g class="pcb-header" id="pcb-header-left"></g>
+              <g class="pcb-header" id="pcb-header-right"></g>
+              <rect x="150" y="10" width="44" height="18" rx="3" class="pcb-usb"/>
+              <text x="172" y="42" class="pcb-label" text-anchor="middle">ST-LINK V3</text>
+              <rect x="138" y="72" width="84" height="84" rx="6" class="pcb-chip"/>
+              <text x="180" y="108" class="pcb-chip-text" text-anchor="middle">STM32</text>
+              <text x="180" y="122" class="pcb-chip-text" text-anchor="middle">H753ZI</text>
+              <text x="180" y="138" class="pcb-chip-sub" text-anchor="middle" id="pcb-mhz">480 MHz</text>
+              <g class="pcb-led-group">
+                <circle cx="254" cy="84" r="7" class="led" id="led-green"/>
+                <circle cx="254" cy="110" r="7" class="led" id="led-yellow"/>
+                <circle cx="254" cy="136" r="7" class="led" id="led-red"/>
+                <text x="268" y="88" class="pcb-label">LD1 word</text>
+                <text x="268" y="114" class="pcb-label">LD2 busy</text>
+                <text x="268" y="140" class="pcb-label">LD3 error</text>
+              </g>
+              <circle cx="96" cy="160" r="9" class="pcb-button"/>
+              <text x="96" y="186" class="pcb-label" text-anchor="middle">B1 clear</text>
+              <path d="M222 114 C 300 114, 300 190, 352 190" class="pcb-wire"/>
+            </svg>
+            <div class="lcd" aria-label="LCD">
+              <div class="lcd-row" id="lcd-1"></div>
+              <div class="lcd-row" id="lcd-2"></div>
+            </div>
+            <p class="hw-note" id="hw-note">LD2 flickers per frame, LD1 lights when a phrase is committed, the LCD shows the
+              phrase (English, ASCII) and what the board sees right now. Button B1 clears it and re-checks the LCD wiring.</p>
+          </div>
+        </div>
+
+        <div class="pipeline" id="pipeline">
+          <article class="pipe-card">
+            <div class="card-title"><span class="step">1</span><h3>Hand keypoints</h3><span class="tag real">Real</span></div>
+            <p class="pipe-sub" id="pb-hands-sub">Waiting for camera…</p>
+            <div class="pipe-row">
+              <svg class="feature-hand" id="pb-hand-art" viewBox="-1.2 -1.2 2.4 2.4"></svg>
+              <div class="pipe-stats" id="pb-hand-stats"></div>
+            </div>
+          </article>
+
+          <article class="pipe-card">
+            <div class="card-title"><span class="step">2</span><h3>Features → int8 tensor</h3><span class="tag real">Real</span></div>
+            <p class="pipe-sub" id="pb-quant-sub">Wrist at the origin, scaled to [-1, 1], then quantised to int8.</p>
+            <canvas class="feature-bars" id="pb-features" width="600" height="90"></canvas>
+            <div class="int8-grid" id="pb-int8"></div>
+          </article>
+
+          <article class="pipe-card">
+            <div class="card-title"><span class="step">3</span><h3>Serial packet to the board</h3>
+              <span class="tag real">Real bytes</span><span class="tag sim" data-live="Sent to board">Simulated link</span></div>
+            <p class="pipe-sub" id="pb-packet-sub">USB / ST-LINK virtual COM port, 921600 baud.</p>
+            <div class="hexdump" id="pb-packet"></div>
+            <div class="legend"><i class="seg-magic"></i>magic <i class="seg-head"></i>header <i class="seg-pay"></i>float32 features <i class="seg-crc"></i>CRC-16</div>
+          </article>
+
+          <article class="pipe-card">
+            <div class="card-title"><span class="step">4</span><h3>Neural network on the Cortex-M7</h3>
+              <span class="tag real">Real activations</span><span class="tag sim" data-live="Timed on board">Simulated timing</span></div>
+            <p class="pipe-sub" id="pb-net-sub">Fully-connected int8 network (TFLite Micro + CMSIS-NN).</p>
+            <canvas class="net" id="pb-net" width="600" height="200"></canvas>
+            <div class="outputs" id="pb-outputs"></div>
+            <div class="sim-stats" id="pb-sim"></div>
+          </article>
+
+          <article class="pipe-card">
+            <div class="card-title"><span class="step">5</span><h3>Decision filter</h3><span class="tag real">Real</span></div>
+            <p class="pipe-sub" id="pb-window-sub">A phrase is committed when 6 of the last 8 frames agree.</p>
+            <div class="vote-window" id="pb-window"></div>
+          </article>
+
+          <article class="pipe-card">
+            <div class="card-title"><span class="step">6</span><h3>Firmware serial output</h3><span class="tag sim" data-live="Live from board">Simulated</span></div>
+            <pre class="console" id="pb-console"></pre>
+          </article>
+
+          <article class="pipe-card">
+            <div class="card-title"><span class="step">7</span><h3>Memory on the STM32H753</h3><span class="tag real">From the firmware build</span></div>
+            <div class="memory" id="pb-memory"></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== TEACH ============================== -->
+    <section class="view" id="view-teach">
+      <div class="intro intro-single">
+        <h1>Teach it <em>your</em> hands.</h1>
+        <p>The model already knows these signs from 65,000 people. A few seconds of your own hands makes it
+           near-perfect for you: record each sign, then train. Training takes about half a minute and stays on this laptop.</p>
+      </div>
+
+      <div class="workspace">
+        <div class="stage-slot" id="slot-teach"></div>
+
+        <aside class="panel teach-panel">
+          <ol class="steps">
+            <li><b>Record</b> each sign twice (≈ 4 s each). Move your hand a little: closer, further, slightly tilted.
+                For <span class="two-hand-badge">2 hands</span> signs keep both hands in view.</li>
+            <li><b>Record "No sign"</b> too: a relaxed hand, scratching your face, waving. This stops false phrases.</li>
+            <li><b>Train</b>, then go back to Translate.</li>
+          </ol>
+          <div class="teach-list" id="teach-list"></div>
+          <div class="train-box">
+            <button class="primary-btn" id="train-btn" disabled>Train my model</button>
+            <div class="train-progress" id="train-progress" hidden>
+              <div class="bar"><span id="train-bar"></span></div>
+              <p id="train-status">Starting…</p>
+            </div>
+            <p class="train-result" id="train-result"></p>
+            <button class="text-btn subtle" id="reset-model-btn">Reset to the original model</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <!-- The camera stage: moved between the Translate and Teach views. -->
+  <template id="stage-template">
+    <div class="stage" id="stage">
+      <video id="video" playsinline muted autoplay></video>
+      <canvas id="overlay"></canvas>
+      <div class="stage-start" id="stage-start">
+        <div class="start-card">
+          <svg viewBox="0 0 48 48" class="start-icon"><rect x="6" y="13" width="26" height="22" rx="5"/><path d="M32 21l10-6v18l-10-6z"/></svg>
+          <h3>Turn on your camera</h3>
+          <p>Frames are analysed on this laptop only.</p>
+          <button class="primary-btn" id="camera-btn">Enable camera</button>
+          <p class="start-error" id="camera-error"></p>
+        </div>
+      </div>
+      <div class="stage-badge" id="stage-badge"><span class="live-dot"></span><span id="fps-text">Live</span></div>
+      <div class="countdown" id="countdown" hidden></div>
+      <div class="detect" id="detect">
+        <svg class="hold-ring" viewBox="0 0 44 44" aria-hidden="true">
+          <circle cx="22" cy="22" r="18" class="track"></circle>
+          <circle cx="22" cy="22" r="18" class="fill" id="hold-ring"></circle>
+        </svg>
+        <div class="detect-text">
+          <span class="detect-label" id="detect-label">Looking for a hand…</span>
+          <span class="detect-sub" id="detect-sub">Hold your hand up in view</span>
+        </div>
+      </div>
+      <div class="record-hud" id="record-hud" hidden>
+        <span id="record-label">Recording</span>
+        <div class="bar"><span id="record-bar"></span></div>
+      </div>
+    </div>
+  </template>
+
+  <footer class="footer">
+    <span>Sanket · Real-time hand gesture translator · Edge AI course project · Sign data &amp; illustrations: HaGRID (CC BY-SA 4.0)</span>
+    <span>Runs on this laptop, or on the STM32H753 with its 16×2 LCD when the board is plugged in. No video leaves your desk.</span>
+  </footer>
+
+  <script src="/static/app.js" type="module"></script>
+</body>
+</html>
